@@ -1,4 +1,4 @@
-# Tuxo Territory (v0.4.0)
+# Tuxo Territory (v0.4.1)
 
 **Tuxo Territory** egy körökre osztott, csempés, taktikai roguelike és beépített JSON-alapú pályaszerkesztő a Tuxo-univerzumban (*Wolfenstein: Enemy Territory*, *DoomRL* és *Temple of Torment* ihletésével).
 
@@ -21,7 +21,7 @@ A turn-based, tile-based tactical roguelike and built-in JSON map editor in the 
 ## Telepítés (.deb csomagból) / Installing from .deb
 
 ~~~bash
-sudo apt install ./tuxoterritory_0.4.0_all.deb
+sudo apt install ./tuxoterritory_0.4.1_all.deb
 tuxoterritory
 ~~~
 

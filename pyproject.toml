@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tuxoterritory"
-version = "0.4.0"
+version = "0.4.1"
 description = "Tuxo Territory - korokre osztott, csempes taktikai roguelike es palyaszerkeszto / turn-based tile roguelike & map editor"
 readme = "README.md"
 license = { text = "MIT" }

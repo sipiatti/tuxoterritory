@@ -20,6 +20,7 @@ from .renderer import (
     draw_save_load_overlay,
     draw_audio_toggle_pill,
     draw_victory_overlay,
+    draw_confirm_overlay,
 )
 from .save_load import find_latest_save, list_save_slots, load_world, save_world
 from .sprites import SpriteBank
@@ -57,7 +58,7 @@ class TuxoTerritoryApp:
     def __init__(self, *, start_editor: bool = False, muted: bool = False, lang: str = "hu") -> None:
         pygame.init()
         self.screen = pygame.display.set_mode((theme.WIDTH, theme.HEIGHT), pygame.RESIZABLE)
-        pygame.display.set_caption("Tuxo Territory v0.4.0")
+        pygame.display.set_caption("Tuxo Territory v0.4.1")
         self.clock = pygame.time.Clock()
 
         self.i18n = I18n(lang=lang)
@@ -88,6 +89,8 @@ class TuxoTerritoryApp:
         self._sl_rects: dict[str, pygame.Rect] = {}
         self._menu_rects: dict[str, pygame.Rect] = {}
         self._running: bool = True
+        self.confirm: str | None = None
+        self._confirm_rects: dict[str, pygame.Rect] = {}
 
     def start_new_campaign(self, start_zone: str = "fueldump_01_camp") -> None:
         self.world.load_campaign(start_zone)
@@ -243,6 +246,10 @@ class TuxoTerritoryApp:
                 self.show_help = False
             return
 
+        if self.confirm is not None:
+            self._handle_confirm_event(event)
+            return
+
         if self.show_save_load:
             self._handle_save_load_event(event)
             return
@@ -253,6 +260,45 @@ class TuxoTerritoryApp:
             self.editor.handle_event(event, self.screen.get_size())
         elif self.mode == "game":
             self._handle_game_event(event)
+
+    def open_confirm(self, kind: str) -> None:
+        self.confirm = kind
+        self.aim_mode = False
+        self.grenade_mode = False
+        self.audio.play("click")
+
+    def _confirm_action(self, action: str) -> None:
+        self.confirm = None
+        if action in ("resume", "cancel"):
+            self.audio.play("click")
+        elif action == "save_menu":
+            self.quick_save("quicksave")
+            self.open_menu()
+        elif action == "menu_nosave":
+            self.audio.play("click")
+            self.open_menu()
+        elif action == "quit_yes":
+            self._running = False
+
+    def _handle_confirm_event(self, event: pygame.event.Event) -> None:
+        kind = self.confirm
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                self._confirm_action("resume" if kind == "confirm_menu" else "cancel")
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                self._confirm_action("resume" if kind == "confirm_menu" else "quit_yes")
+            elif kind == "confirm_menu" and event.key == pygame.K_1:
+                self._confirm_action("resume")
+            elif kind == "confirm_menu" and event.key == pygame.K_2:
+                self._confirm_action("save_menu")
+            elif kind == "confirm_menu" and event.key == pygame.K_3:
+                self._confirm_action("menu_nosave")
+            return
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for key, r in self._confirm_rects.items():
+                if r.collidepoint(event.pos):
+                    self._confirm_action(key)
+                    return
 
     def _handle_save_load_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
@@ -289,7 +335,7 @@ class TuxoTerritoryApp:
             elif event.key == pygame.K_s:
                 self.audio.toggle_sfx()
             elif event.key == pygame.K_ESCAPE:
-                self._running = False
+                self.open_confirm("confirm_quit")
             return
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -324,7 +370,7 @@ class TuxoTerritoryApp:
                     elif key == "lang":
                         self.i18n.toggle()
                     elif key == "quit":
-                        self._running = False
+                        self.open_confirm("confirm_quit")
                     return
 
     def _handle_game_event(self, event: pygame.event.Event) -> None:
@@ -402,7 +448,7 @@ class TuxoTerritoryApp:
                 if self.world.playtest_mode:
                     self.open_editor()
                 else:
-                    self.open_menu()
+                    self.open_confirm("confirm_menu")
                 return
 
             if event.key == pygame.K_F5:
@@ -670,6 +716,9 @@ class TuxoTerritoryApp:
                 self.screen, list_save_slots(), self.i18n, allow_save=self.save_load_allow_save
             )
 
+        if self.confirm is not None:
+            self._confirm_rects = draw_confirm_overlay(self.screen, self.confirm, self.i18n)
+
         if self.show_help:
             draw_help_overlay(self.screen, self.i18n)
 
@@ -684,7 +733,7 @@ class TuxoTerritoryApp:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Tuxo Territory v0.4.0")
+    parser = argparse.ArgumentParser(description="Tuxo Territory v0.4.1")
     parser.add_argument("--editor", action="store_true", help="Launch directly into the Map Editor")
     parser.add_argument("--mute", action="store_true", help="Disable music and sound effects")
     parser.add_argument("--lang", choices=["hu", "en"], default="hu", help="Initial UI language")

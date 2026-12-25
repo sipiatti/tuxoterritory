@@ -907,3 +907,49 @@ def draw_help_overlay(surface: pygame.Surface, i18n: I18n) -> None:
 
     close_txt = f_s.render(i18n.t("help_close"), True, theme.INFO)
     surface.blit(close_txt, close_txt.get_rect(midbottom=(box.centerx, box.bottom - 14)))
+
+
+def draw_confirm_overlay(surface: pygame.Surface, kind: str, i18n: I18n) -> dict[str, pygame.Rect]:
+    """Pastel confirmation modal ("confirm_menu" or "confirm_quit")."""
+    w, h = surface.get_size()
+    dim = pygame.Surface((w, h), pygame.SRCALPHA)
+    dim.fill((18, 26, 44, 180))
+    surface.blit(dim, (0, 0))
+    if kind == "confirm_menu":
+        title, sub, hint = i18n.t("confirm_menu_title"), i18n.t("confirm_menu_sub"), i18n.t("confirm_hint")
+        buttons = [("resume", i18n.t("confirm_resume"), theme.BTN_MINT),
+                   ("save_menu", i18n.t("confirm_save_menu"), theme.BTN_BLUE),
+                   ("menu_nosave", i18n.t("confirm_menu_nosave"), theme.BTN_PINK)]
+        edge = theme.ACCENT_BLUE
+    else:
+        title, sub, hint = i18n.t("confirm_quit_title"), i18n.t("confirm_quit_sub"), i18n.t("confirm_quit_hint")
+        buttons = [("cancel", i18n.t("confirm_cancel"), theme.BTN_MINT),
+                   ("quit_yes", i18n.t("confirm_quit_yes"), theme.BTN_PINK)]
+        edge = theme.ACCENT_CORAL
+    box = pygame.Rect(0, 0, min(640, w - 60), 250)
+    box.center = (w // 2, h // 2)
+    pygame.draw.rect(surface, theme.PANEL_CARD, box, border_radius=16)
+    pygame.draw.rect(surface, edge, box, 3, border_radius=16)
+    f_t = theme.get_font(24, "extrabold")
+    f_s = theme.get_font(15, "medium")
+    f_b = theme.get_font(15, "bold")
+    f_h = theme.get_font(12, "medium")
+    t = f_t.render(title, True, theme.TEXT)
+    surface.blit(t, t.get_rect(midtop=(box.centerx, box.y + 22)))
+    st = f_s.render(sub, True, theme.TEXT_SOFT)
+    surface.blit(st, st.get_rect(midtop=(box.centerx, box.y + 66)))
+    n = len(buttons)
+    gap = 14
+    bw = min(190, (box.width - 40 - gap * (n - 1)) // n)
+    total = bw * n + gap * (n - 1)
+    x = box.centerx - total // 2
+    mouse = pygame.mouse.get_pos()
+    rects: dict[str, pygame.Rect] = {}
+    for i, (key, label, col) in enumerate(buttons):
+        r = pygame.Rect(x, box.y + 128, bw, 46)
+        theme.draw_rounded_button(surface, r, label, col, f_b, hovered=r.collidepoint(mouse) or i == 0, radius=10)
+        rects[key] = r
+        x += bw + gap
+    ht = f_h.render(hint, True, theme.INFO)
+    surface.blit(ht, ht.get_rect(midbottom=(box.centerx, box.bottom - 16)))
+    return rects

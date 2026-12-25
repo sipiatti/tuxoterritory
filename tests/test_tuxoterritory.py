@@ -377,5 +377,59 @@ class TestHeadlessSmokeAllEpisodes(unittest.TestCase):
         self.assertIn("sfx_btn", app._game_ui_rects)
 
 
+class TestZExitConfirmations(unittest.TestCase):
+    def _key(self, app, key):
+        app.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0, unicode=""))
+
+    def test_i18n_confirm_keys_bilingual(self) -> None:
+        keys = ["confirm_menu_title", "confirm_menu_sub", "confirm_resume", "confirm_save_menu",
+                "confirm_menu_nosave", "confirm_quit_title", "confirm_quit_sub", "confirm_cancel", "confirm_quit_yes"]
+        hu, en = I18n("hu"), I18n("en")
+        for k in keys:
+            self.assertNotEqual(hu.t(k), k)
+            self.assertNotEqual(en.t(k), k)
+        self.assertEqual(hu.t("confirm_menu_title"), "Kilépés a főmenübe?")
+        self.assertEqual(en.t("confirm_quit_title"), "Quit Tuxo Territory?")
+
+    def test_esc_flows_never_lose_progress(self) -> None:
+        app = TuxoTerritoryApp(start_editor=False, muted=True, lang="hu")
+        app.start_new_campaign("fueldump_01_camp")
+        self._key(app, pygame.K_ESCAPE)
+        self.assertEqual(app.confirm, "confirm_menu")
+        self.assertEqual(app.mode, "game")
+        self._key(app, pygame.K_ESCAPE)  # second Esc resumes
+        self.assertIsNone(app.confirm)
+        self.assertEqual(app.mode, "game")
+        self._key(app, pygame.K_ESCAPE)
+        self._key(app, pygame.K_RETURN)
+        self.assertIsNone(app.confirm)
+        self.assertEqual(app.mode, "game")
+        # overlays close with Esc without confirm
+        app.show_inventory = True
+        self._key(app, pygame.K_ESCAPE)
+        self.assertFalse(app.show_inventory)
+        self.assertIsNone(app.confirm)
+        app.enter_aim_mode()
+        self._key(app, pygame.K_ESCAPE)
+        self.assertIsNone(app.confirm)
+        # save & menu uses quick_save
+        saved = []
+        app.quick_save = lambda slot="quicksave": saved.append(slot) or True
+        self._key(app, pygame.K_ESCAPE)
+        self._key(app, pygame.K_2)
+        self.assertEqual(saved, ["quicksave"])
+        self.assertEqual(app.mode, "menu")
+        # main menu Esc -> confirm_quit, second Esc cancels
+        self._key(app, pygame.K_ESCAPE)
+        self.assertEqual(app.confirm, "confirm_quit")
+        self._key(app, pygame.K_ESCAPE)
+        self.assertIsNone(app.confirm)
+        self.assertTrue(app._running)
+        self._key(app, pygame.K_ESCAPE)
+        self._key(app, pygame.K_RETURN)
+        self.assertFalse(app._running)
+        pygame.quit()
+
+
 if __name__ == "__main__":
     unittest.main()
